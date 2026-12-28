@@ -602,7 +602,7 @@ function Board({ online, start, recent = [], warmup, createRoom, shareOnCreate =
   const topColor = flipped ? 'w' : 'b'
   const bottomColor = flipped ? 'b' : 'w'
   const publicAlias = online?.state.publicAlias || (online?.mode.role === 'host' && online.mode.publicAlias)
-  const showShare = !online || (online.mode.role === 'host' && !online.state.terminal && !publicAlias)
+  const showShare = !online || (!over && online.mode.role === 'host' && !online.state.terminal && !publicAlias)
   const roomReady = Boolean(online?.state.room)
   // The room ID stays set on reconnection, so the picker never returns mid-game.
   const joining = online?.mode.role === 'guest' && !roomReady && online.state.status === 'connecting'
@@ -624,7 +624,7 @@ function Board({ online, start, recent = [], warmup, createRoom, shareOnCreate =
   const rivalReady = Boolean(online?.state.rematch[playerColor === 'w' ? 'b' : 'w'])
   const resultOpen = Boolean(online && over && !dialogOpen && !motion &&
     (dismissedResult?.round !== round || (rivalReady && !dismissedResult.rivalReady)))
-  const rematchPrompt = !connected ? tr('Tu rival no está conectado.') :
+  const rematchPrompt = !connected || online?.state.message === 'Tu rival no está conectado.' ? tr('Tu rival no está conectado.') :
     !online?.state.rematchSupported ? tr('Para repetir, ambos necesitáis la última versión del juego.') :
     myReady ? tr('Esperando a que tu rival acepte…') :
     rivalReady ? tr('Tu rival quiere repetir. ¿Aceptas la revancha?') :

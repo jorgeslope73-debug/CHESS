@@ -175,6 +175,10 @@ export class OnlineMatch {
         done()
         return
       }
+      if (packet.event === 'votes' && this.game.isGameOver() && record(packet.rematch)) {
+        this.set({ rematch: { w: packet.rematch.w === true, b: packet.rematch.b === true } })
+        return
+      }
       if (packet.event === 'expired') return this.expired()
       if (packet.event === 'missing') return this.reconnect()
       if (packet.event === 'occupied') return this.fail('La partida ya tiene dos jugadores.')
@@ -186,7 +190,8 @@ export class OnlineMatch {
         this.managed = packet.version === 2
         this.set({ publicAlias: typeof packet.publicAlias === 'string' ? packet.publicAlias : undefined, room: packet.room, status: 'connecting', message: 'Recuperando la posición…' })
       } else if (packet.event === 'away' && this.state.status === 'ready') {
-        if (this.managed) this.set({ message: 'Tu rival está ausente. La partida sigue activa.' })
+        if (this.game.isGameOver()) this.set({ message: 'Tu rival no está conectado.', rematchSupported: false, rematch: noRematch() })
+        else if (this.managed) this.set({ message: 'Tu rival está ausente. La partida sigue activa.' })
         else this.set({ status: 'disconnected', pending: false, message: 'Esperando al anfitrión…' })
       } else if (packet.event === 'history' && Array.isArray(packet.messages) &&
           packet.messages.length <= chatLimit && packet.messages.every(isChatMessage)) {
@@ -241,14 +246,16 @@ export class OnlineMatch {
     const hostAlias = validAlias(data.hostAlias) ? data.hostAlias : this.state.publicAlias
     const guestAlias = validAlias(data.guestAlias) ? data.guestAlias : undefined
     const waiting = data.waiting === true
-    const message = waiting ? (this.state.publicAlias ? 'Sala pública · ' + this.state.publicAlias + ' · Esperando rival…' : 'Esperando al invitado.') :
+    const over = position.isGameOver()
+    const message = over ? (data.away ? 'Tu rival no está conectado.' : '') : waiting ? (this.state.publicAlias ? 'Sala pública · ' + this.state.publicAlias + ' · Esperando rival…' : 'Esperando al invitado.') :
       data.invalid === true ? 'La jugada no se pudo aplicar. Prueba otra vez.' :
       data.away ? 'Tu rival está ausente. La partida sigue activa.' : ''
     this.set({ status: waiting ? 'waiting' : 'ready', hostColor, round, moves: data.moves,
       myAlias: this.mode.role === 'host' ? hostAlias : guestAlias,
       rivalAlias: this.mode.role === 'host' ? guestAlias : hostAlias,
-      pending, rematchSupported, rematch: votes, message })
-    remember(this.mode, this.key, this.state, position.isGameOver())
+      ...(round > this.state.round ? { chat: [], received: 0 } : {}),
+      pending, rematchSupported: rematchSupported && !(over && data.away === true), rematch: votes, message })
+    remember(this.mode, this.key, this.state, over)
   }
 
   setAlias(alias: string) {
@@ -280,6 +287,7 @@ export class OnlineMatch {
   }
 
   leaveRoom(done: () => void) {
+    if (this.game.isGameOver()) return done()
     if (!this.managed || !this.state.room || this.socket?.readyState !== WebSocket.OPEN ||
         !['ready', 'waiting'].includes(this.state.status)) return done()
     if (this.onClosed) return

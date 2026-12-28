@@ -4,7 +4,6 @@ import { saveLocalGame } from './savedGames'
 
 const last = 'jorge:ajedrez:activa'
 const prefix = 'jorge:ajedrez:sesion:'
-const lifetime = 24 * 60 * 60 * 1000
 const validKey = /^[a-f0-9-]{32,64}$/
 export const validRoom = /^r_[a-f0-9]{40}$/
 
@@ -51,15 +50,23 @@ export function playerKey(mode: MatchMode) {
 export function remember(mode: MatchMode, key: string, state: MatchState, finished: boolean) {
   const room = state.room
   if (!room) return
+  if (finished) {
+    forget(room, mode.role)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('partida')
+    url.searchParams.delete('reanudar')
+    url.searchParams.delete('anfitrion')
+    window.history.replaceState(window.history.state, '', url)
+    return
+  }
   try {
     const id = mode.role + ':' + room
     localStorage.setItem(prefix + id, JSON.stringify({
       role: mode.role, key, moves: state.moves, color: playerColorFor(mode, state), rival: state.rivalAlias,
       // Older tabs delete sessions with a null expiry on storage events.
-      updated: Date.now(), finished, expires: finished ? Date.now() + lifetime : Number.MAX_SAFE_INTEGER,
+      updated: Date.now(), expires: Number.MAX_SAFE_INTEGER,
     }))
-    if (!finished) localStorage.setItem(last, id)
-    else if (localStorage.getItem(last) === id) localStorage.removeItem(last)
+    localStorage.setItem(last, id)
     if (mode.role === 'guest') {
       const url = new URL(window.location.href)
       if (url.searchParams.get('partida') !== room) {
@@ -99,7 +106,11 @@ export function activeGames() {
       const [role, room] = id.slice(prefix.length).split(':')
       if ((role !== 'host' && role !== 'guest') || !validRoom.test(room)) continue
       const data = snapshot(room, role)
-      if (!data || data.finished) continue
+      if (!data) continue
+      if (data.finished) {
+        forget(room, role)
+        continue
+      }
       const mode: MatchMode = role === 'host' ? { role, resumeRoom: room } : { role, room }
       games.push({ id, mode, rival: typeof data.rival === 'string' ? data.rival : '',
         updated: Number(data.updated) || 0, color: data.color })

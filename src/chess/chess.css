@@ -920,3 +920,35 @@ button { font: inherit; }
 .chess-alias-edit { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-inline: -7px; color: var(--chess-muted); border: none; background: transparent; cursor: pointer; }
 .chess-alias-edit:hover, .chess-alias-edit:focus-visible { color: #ffdda6; }
 .chess-player:has(.chess-alias) .chess-captures { flex: 1 1 32px; min-width: 20px; }
+
+.chess-heading { position: relative; }
+.chess-language {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid #625037;
+  border-radius: 24px;
+  color: #f5ce92;
+  background: #1d1926;
+}
+.chess-language svg { margin-right: 4px; }
+.chess-language button {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--chess-muted);
+  font-size: .82rem;
+  font-weight: 600;
+}
+.chess-language button[aria-pressed=true] { color: #251b29; background: #ffdda6; }
+.chess-language button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+@media (max-width: 740px) {
+  .chess-heading .chess-language { position: static; width: fit-content; margin: 0 auto 10px; }
+}

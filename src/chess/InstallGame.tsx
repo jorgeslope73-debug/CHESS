@@ -1,3 +1,4 @@
+import { tr } from './language'
 import { useState, useSyncExternalStore } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { PlusSquare, Share } from 'lucide-react'
@@ -77,7 +78,7 @@ export default function InstallGame() {
   return <>
     <button className="chess-control chess-install" type="button" disabled={busy} onClick={install}>
       <img src="./assets/knight-180.png" alt="" width="32" height="32" />
-      Añadir a pantalla de inicio
+      {tr('Añadir a pantalla de inicio')}
       <PlusSquare size={17} aria-hidden="true" />
     </button>
     <Dialog.Root open={help} onOpenChange={setHelp}>
@@ -85,20 +86,20 @@ export default function InstallGame() {
         <Dialog.Overlay className="chess-dialog-overlay" />
         <Dialog.Content className="chess-dialog chess-install-help">
           <img src="./assets/knight-180.png" alt="" width="64" height="64" />
-          <Dialog.Title>Ajedrez en tu pantalla de inicio</Dialog.Title>
-          <Dialog.Description>Abre el juego desde el icono del caballo.</Dialog.Description>
+          <Dialog.Title>{tr('Ajedrez en tu pantalla de inicio')}</Dialog.Title>
+          <Dialog.Description>{tr('Abre el juego desde el icono del caballo.')}</Dialog.Description>
           {ios ? <ol>
-            <li>En Safari, pulsa <Share size={16} aria-hidden="true" /> <b>Compartir</b>. Si no lo ves, abre el menú de la página.</li>
-            <li>Elige <b>Añadir a pantalla de inicio</b>.</li>
-            <li>Si aparece <b>Abrir como app web</b>, actívalo y pulsa <b>Añadir</b>.</li>
+            <li>{tr('En Safari, pulsa')} <Share size={16} aria-hidden="true" /> <b>{tr('Compartir')}</b>{tr('. Si no lo ves, abre el menú de la página.')}</li>
+            <li>{tr('Elige')} <b>{tr('Añadir a pantalla de inicio')}</b>.</li>
+            <li>{tr('Si aparece')} <b>{tr('Abrir como app web')}</b>{tr(', actívalo y pulsa')} <b>{tr('Añadir')}</b>.</li>
           </ol> : <ol>
-            <li>Abre esta página en Chrome y pulsa <b>⋮</b>.</li>
-            <li>Elige <b>Añadir a pantalla de inicio</b> o <b>Instalar y crear acceso directo</b>.</li>
-            <li>Pulsa <b>Instalar</b> o <b>Crear acceso directo</b> y confirma.</li>
+            <li>{tr('Abre esta página en Chrome y pulsa')} <b>⋮</b>.</li>
+            <li>{tr('Elige')} <b>{tr('Añadir a pantalla de inicio')}</b> {tr('o')} <b>{tr('Instalar y crear acceso directo')}</b>.</li>
+            <li>{tr('Pulsa')} <b>{tr('Instalar')}</b> {tr('o')} <b>{tr('Crear acceso directo')}</b> {tr('y confirma.')}</li>
           </ol>}
           <div className="chess-dialog-actions">
-            <button type="button" className="chess-control" onClick={markInstalled}>Ya lo tengo</button>
-            <Dialog.Close className="chess-control chess-control--primary">Cerrar</Dialog.Close>
+            <button type="button" className="chess-control" onClick={markInstalled}>{tr('Ya lo tengo')}</button>
+            <Dialog.Close className="chess-control chess-control--primary">{tr('Cerrar')}</Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

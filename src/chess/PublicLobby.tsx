@@ -1,3 +1,4 @@
+import { tr } from './language'
 import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Globe, Plus, X } from 'lucide-react'
@@ -46,41 +47,41 @@ function DirectoryPanel({ start }: { start: Start }) {
 
   return <>
     <div className="public-title">
-      <Dialog.Title>Sala pública</Dialog.Title>
-      <Dialog.Close className="chess-control" aria-label="Cerrar sala"><X size={18}/></Dialog.Close>
+      <Dialog.Title>{tr('Sala pública')}</Dialog.Title>
+      <Dialog.Close className="chess-control" aria-label={tr('Cerrar sala')}><X size={18}/></Dialog.Close>
     </div>
-    <Dialog.Description role="status">{list ? `${list.connected} en línea · ${list.rooms.filter(r => r.room).length} disponibles` :
-      offline ? 'Reconectando con la sala…' : 'Conectando con la sala…'}</Dialog.Description>
+    <Dialog.Description role="status">{list ? `${list.connected} ${tr('en línea')} · ${list.rooms.filter(r => r.room).length} ${tr('disponibles')}` :
+      offline ? tr('Reconectando con la sala…') : tr('Conectando con la sala…')}</Dialog.Description>
     <div className="public-list">
-      {list && !list.rooms.length && <p>No hay partidas. Crea la primera para que alguien se una.</p>}
+      {list && !list.rooms.length && <p>{tr('No hay partidas. Crea la primera para que alguien se una.')}</p>}
       {list?.rooms.map(({ alias, room, hostColor }, i) => <div className="public-entry" key={room ?? 'busy-' + i}>
         <span aria-hidden="true">{hostColor === 'w' ? '♞' : '♘'}</span>
-        <div><strong>{alias}</strong>{room && <small>Jugarás con {hostColor === 'w' ? 'negras' : 'blancas'}</small>}</div>
+        <div><strong>{alias}</strong>{room && <small>{tr('Jugarás con')} {hostColor === 'w' ? tr('negras') : tr('blancas')}</small>}</div>
         {room && validRoom.test(room)
-          ? <button className="chess-control" aria-label={`Unirse a ${alias}`} disabled={!!name && !valid} onClick={() => start({ role: 'guest', room, hostColor, alias: name || undefined })}>Unirse</button>
-          : <small>Jugando</small>}
+          ? <button className="chess-control" aria-label={`${tr('Unirse a')} ${alias}`} disabled={!!name && !valid} onClick={() => start({ role: 'guest', room, hostColor, alias: name || undefined })}>{tr('Unirse')}</button>
+          : <small>{tr('Jugando')}</small>}
       </div>)}
     </div>
     <form onSubmit={event => {
       event.preventDefault()
       if (list && valid) start({ role: 'host', publicAlias: name, hostColor: color })
     }}>
-      <label htmlFor="public-alias">Tu alias · opcional para unirte</label>
-      <input id="public-alias" autoComplete="off" maxLength={20} placeholder="Escribe un apodo" required value={alias} onChange={event => setAlias(event.target.value)} />
-      {alias && !valid && <small>Usa letras, números, espacios, puntos o guiones.</small>}
+      <label htmlFor="public-alias">{tr('Tu alias · opcional para unirte')}</label>
+      <input id="public-alias" autoComplete="off" maxLength={20} placeholder={tr('Escribe un apodo')} required value={alias} onChange={event => setAlias(event.target.value)} />
+      {alias && !valid && <small>{tr('Usa letras, números, espacios, puntos o guiones.')}</small>}
       <div className="public-colors">{(['w', 'b'] as const).map(c =>
         <button type="button" className="chess-control" key={c} aria-pressed={color === c} onClick={() => setColor(c)}>
-          {c === 'w' ? '♔ Blancas' : '♚ Negras'}
+          {c === 'w' ? tr('♔ Blancas') : tr('♚ Negras')}
         </button>)}</div>
-      <button className="chess-control public-create" disabled={!list || !valid}><Plus size={17}/>Crear partida pública</button>
-      <small>Al crear una partida, tu alias será público. Si te unes, solo lo verá tu rival.</small>
+      <button className="chess-control public-create" disabled={!list || !valid}><Plus size={17}/>{tr('Crear partida pública')}</button>
+      <small>{tr('Al crear una partida, tu alias será público. Si te unes, solo lo verá tu rival.')}</small>
     </form>
   </>
 }
 
 export default function PublicLobby({ start, mobile }: { start: Start; mobile?: boolean }) {
   return <Dialog.Root>
-    <Dialog.Trigger className={`chess-control public-open ${mobile ? 'chess-mobile-saved' : ''}`}><Globe size={17}/>Buscar o crear partida pública</Dialog.Trigger>
+    <Dialog.Trigger className={`chess-control public-open ${mobile ? 'chess-mobile-saved' : ''}`}><Globe size={17}/>{tr('Buscar o crear partida pública')}</Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="chess-dialog-overlay" />
       <Dialog.Content className="chess-dialog public-dialog">

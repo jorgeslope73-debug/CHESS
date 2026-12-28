@@ -1,3 +1,4 @@
+import { tr } from './language'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, RefObject } from 'react'
 import { MessageCircle, Send, Sparkle } from 'lucide-react'
@@ -59,7 +60,7 @@ function ChatNotice({ board, badge, count, read }: {
   return (
     <button ref={pill} type="button" className="chess-chat-notice" onClick={read}>
       <MessageCircle size={19} aria-hidden="true" />
-      {count === 1 ? 'Nuevo mensaje' : count + ' mensajes nuevos'}
+      {count === 1 ? tr('Nuevo mensaje') : count + ' ' + tr('mensajes nuevos')}
       {stars.map((style, i) => <Sparkle key={i} style={style} size={8 + i % 3 * 4} fill="currentColor" aria-hidden="true" />)}
     </button>
   )
@@ -90,26 +91,26 @@ export default function MatchChat({ messages, received, boardRef, playerColor, c
   return (
     <>
       <aside className={unread ? 'chess-chat chess-chat--unread' : 'chess-chat'} aria-labelledby="match-chat-heading" onClick={read}>
-        <h2 id="match-chat-heading">Chat de partida</h2>
+        <h2 id="match-chat-heading">{tr('Chat de partida')}</h2>
         <form className="chess-chat-form" onSubmit={(event) => {
           event.preventDefault()
           if (send(draft.trim())) setDraft('')
         }}>
-          <input aria-label="Mensaje" placeholder={unread ? 'Mensaje' : 'Escribe un mensaje'} value={draft} maxLength={240} disabled={!connected} onChange={(event) => setDraft(event.currentTarget.value)} />
+          <input aria-label={tr('Mensaje')} placeholder={unread ? tr('Mensaje') : tr('Escribe un mensaje')} value={draft} maxLength={240} disabled={!connected} onChange={(event) => setDraft(event.currentTarget.value)} />
           {unread > 0 && (
             <button type="button" ref={badgeRef} className="chess-chat-badge"
-              aria-label={unread === 1 ? 'Un mensaje nuevo. Marcar como leído' : unread + ' mensajes nuevos. Marcar como leídos'}
+              aria-label={unread === 1 ? tr('Un mensaje nuevo. Marcar como leído') : unread + ' ' + tr('mensajes nuevos. Marcar como leídos')}
               onClick={read}>
               <MessageCircle size={15} aria-hidden="true" />{unread > 99 ? '99+' : unread}
             </button>
           )}
-          <button type="submit" className="chess-control" aria-label="Enviar mensaje" disabled={!connected || !draft.trim()}><Send size={16} aria-hidden="true" /></button>
+          <button type="submit" className="chess-control" aria-label={tr('Enviar mensaje')} disabled={!connected || !draft.trim()}><Send size={16} aria-hidden="true" /></button>
         </form>
-        <ul className="chess-chat-messages" role="log" aria-label="Mensajes" ref={listRef}>
-          {!messages.length && <li className="chess-chat-empty">{connected ? 'Aún no hay mensajes.' : 'Conéctate con tu rival para chatear.'}</li>}
+        <ul className="chess-chat-messages" role="log" aria-label={tr('Mensajes')} ref={listRef}>
+          {!messages.length && <li className="chess-chat-empty">{connected ? tr('Aún no hay mensajes.') : tr('Conéctate con tu rival para chatear.')}</li>}
           {messages.map(({ id, color, text }) => (
             <li key={id} className={color === playerColor ? 'chess-chat-own' : undefined}>
-              <span>{color === playerColor ? 'Tú' : 'Rival'}</span>
+              <span>{color === playerColor ? tr('Tú') : tr('Rival')}</span>
               <p>{text}</p>
             </li>
           ))}

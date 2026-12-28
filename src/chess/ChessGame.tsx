@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { language, notice, setLanguage, subscribeLanguage, tr } from './language'
+import { useSyncExternalStore, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 import { Chess } from 'chess.js'
 import type { Color, Move, PieceSymbol, Square } from 'chess.js'
-import { Pencil, ChevronRight, ExternalLink, FolderOpen, Link2, MessageCircle, Play, RotateCcw, Save, Users } from 'lucide-react'
+import { Globe, Pencil, ChevronRight, ExternalLink, FolderOpen, Link2, MessageCircle, Play, RotateCcw, Save, Users } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { QRCodeCanvas } from 'qrcode.react'
 import type { OnlineMatch } from './onlineMatch'
@@ -32,8 +33,8 @@ const Board3D = lazy(() => board3DModule)
 type BoardDisplay = 'loading' | '3d' | '2d'
 
 const emptyMoves: string[] = []
-const pieceNames = { k: 'rey', q: 'dama', r: 'torre', b: 'alfil', n: 'caballo', p: 'peón' }
-const colorNames = { w: 'Blancas', b: 'Negras' }
+const pieceNames = { k: 'rey', q: 'dama', r: 'torre', b: 'alfil', n: 'caballo', p: 'peón' } as const
+const colorNames = { w: 'Blancas', b: 'Negras' } as const
 const directions = {
   ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
 }
@@ -198,34 +199,34 @@ function gameStatus(game: Chess, hasMoves: boolean, playerColor: Color): GameSta
     const winner = game.turn() === 'w' ? 'b' : 'w'
     const win = winner === playerColor
     return {
-      title: win ? '¡Has ganado!' : 'Has perdido',
-      detail: `Jaque mate. Ha ganado el jugador ${winner === 'w' ? 1 : 2} (${colorNames[winner].toLowerCase()}).`,
+      title: win ? tr('¡Has ganado!') : tr('Has perdido'),
+      detail: `${tr('Jaque mate. Ha ganado el jugador')} ${winner === 'w' ? 1 : 2} (${tr(colorNames[winner]).toLowerCase()}).`,
       tone: win ? 'win' : 'loss',
     }
   }
-  if (game.isStalemate()) return { title: 'Tablas', detail: 'Rey ahogado.', tone: 'draw' }
-  if (game.isInsufficientMaterial()) return { title: 'Tablas', detail: 'Material insuficiente.', tone: 'draw' }
-  if (game.isThreefoldRepetition()) return { title: 'Tablas', detail: 'Triple repetición.', tone: 'draw' }
-  if (game.isDrawByFiftyMoves()) return { title: 'Tablas', detail: 'Regla de los cincuenta movimientos.', tone: 'draw' }
+  if (game.isStalemate()) return { title: tr('Tablas'), detail: tr('Rey ahogado.'), tone: 'draw' }
+  if (game.isInsufficientMaterial()) return { title: tr('Tablas'), detail: tr('Material insuficiente.'), tone: 'draw' }
+  if (game.isThreefoldRepetition()) return { title: tr('Tablas'), detail: tr('Triple repetición.'), tone: 'draw' }
+  if (game.isDrawByFiftyMoves()) return { title: tr('Tablas'), detail: tr('Regla de los cincuenta movimientos.'), tone: 'draw' }
   if (game.inCheck()) return {
-    title: myTurn ? '¡Estás en jaque!' : '¡Has dado jaque!',
-    detail: myTurn ? 'Protege tu rey.' : 'Tu rival debe proteger su rey.',
+    title: myTurn ? tr('¡Estás en jaque!') : tr('¡Has dado jaque!'),
+    detail: myTurn ? tr('Protege tu rey.') : tr('Tu rival debe proteger su rey.'),
     tone: 'check',
   }
   return {
-    title: myTurn ? 'Tu turno' : 'Turno del rival',
-    detail: hasMoves ? (myTurn ? 'Elige una pieza para mover.' : 'Espera la jugada del rival.') : 'Las blancas empiezan.',
+    title: myTurn ? tr('Tu turno') : tr('Turno del rival'),
+    detail: hasMoves ? (myTurn ? tr('Elige una pieza para mover.') : tr('Espera la jugada del rival.')) : tr('Las blancas empiezan.'),
     tone: 'normal',
   }
 }
 
 function describeMove(move: Move, playerColor: Color) {
-  const who = move.color === playerColor ? 'Tú' : 'Rival'
-  if (move.san.startsWith('O-O-O')) return `${who}: enroque largo.`
-  if (move.san.startsWith('O-O')) return `${who}: enroque corto.`
-  const capture = move.captured ? ` · captura: ${pieceNames[move.captured]}` : ''
-  const promotion = move.promotion ? ` · corona a ${pieceNames[move.promotion]}` : ''
-  return `${who}: ${pieceNames[move.piece]} ${move.from} → ${move.to}${capture}${promotion}`
+  const who = move.color === playerColor ? tr('Tú') : tr('Rival')
+  if (move.san.startsWith('O-O-O')) return `${who}: ${tr('enroque largo')}.`
+  if (move.san.startsWith('O-O')) return `${who}: ${tr('enroque corto')}.`
+  const capture = move.captured ? ` · ${tr('captura')}: ${tr(pieceNames[move.captured])}` : ''
+  const promotion = move.promotion ? ` · ${tr('corona a')} ${tr(pieceNames[move.promotion])}` : ''
+  return `${who}: ${tr(pieceNames[move.piece])} ${move.from} → ${move.to}${capture}${promotion}`
 }
 
 function AliasEditor({ alias, save }: { alias?: string; save: (name: string) => boolean }) {
@@ -238,23 +239,23 @@ function AliasEditor({ alias, save }: { alias?: string; save: (name: string) => 
     if (next) { setName(alias ?? ''); setError(false) }
     setOpen(next)
   }}>
-    <Dialog.Trigger className="chess-alias-edit" aria-label="Editar mi alias" title="Editar mi alias"><Pencil size={14}/></Dialog.Trigger>
+    <Dialog.Trigger className="chess-alias-edit" aria-label={tr('Editar mi alias')} title={tr('Editar mi alias')}><Pencil size={14}/></Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="chess-dialog-overlay" />
       <Dialog.Content className="chess-dialog public-dialog">
-        <Dialog.Title>Mi alias</Dialog.Title>
-        <Dialog.Description>Tu rival lo verá encima del tablero. Déjalo vacío para ocultarlo.</Dialog.Description>
+        <Dialog.Title>{tr('Mi alias')}</Dialog.Title>
+        <Dialog.Description>{tr('Tu rival lo verá encima del tablero. Déjalo vacío para ocultarlo.')}</Dialog.Description>
         <form onSubmit={event => {
           event.preventDefault()
           if (!valid) return
           if (save(trimmed)) setOpen(false)
           else setError(true)
         }}>
-          <input aria-label="Mi alias" value={name} onChange={event => setName(event.target.value)} maxLength={20} autoComplete="off" placeholder="Tu apodo" />
-          {!valid && <small>Usa letras, números, espacios, puntos o guiones.</small>}
-          {error && <small role="alert">No se pudo enviar. Vuelve a intentarlo.</small>}
-          <button disabled={!valid} className="chess-control public-create">Guardar alias</button>
-          <Dialog.Close type="button" className="chess-control">Cancelar</Dialog.Close>
+          <input aria-label={tr('Mi alias')} value={name} onChange={event => setName(event.target.value)} maxLength={20} autoComplete="off" placeholder={tr('Tu apodo')} />
+          {!valid && <small>{tr('Usa letras, números, espacios, puntos o guiones.')}</small>}
+          {error && <small role="alert">{tr('No se pudo enviar. Vuelve a intentarlo.')}</small>}
+          <button disabled={!valid} className="chess-control public-create">{tr('Guardar alias')}</button>
+          <Dialog.Close type="button" className="chess-control">{tr('Cancelar')}</Dialog.Close>
         </form>
       </Dialog.Content>
     </Dialog.Portal>
@@ -268,29 +269,32 @@ function Player({ color, active, moves, isYou, alias, setAlias }: { alias?: stri
     <div className="chess-player">
       <span className="chess-player-icon"><Piece color={color} type="k" /></span>
       {alias ? <span className="chess-alias" title={alias}>
-        <bdi>{alias}</bdi><small>{isYou ? 'Tú · ' : ''}{colorNames[color]}</small>
+        <bdi>{alias}</bdi><small>{isYou ? tr('Tú ·') + ' ' : ''}{tr(colorNames[color])}</small>
       </span> : <span className={isYou ? 'chess-player-name chess-player-name--self' : 'chess-player-name'}>
-        {isYou && <span className="chess-player-you">Tú · </span>}{colorNames[color]}
+        {isYou && <span className="chess-player-you">{tr('Tú ·')} </span>}{tr(colorNames[color])}
       </span>}
       {setAlias && <AliasEditor alias={alias} save={setAlias} />}
       {captures.length > 0 && (
-        <span className="chess-captures" role="img" aria-label={`${colorNames[color]} han capturado ${captures.map((piece) => pieceNames[piece]).join(', ')}`}>
+        <span className="chess-captures" role="img" aria-label={`${tr(colorNames[color])} ${tr('han capturado')} ${captures.map((piece) => tr(pieceNames[piece])).join(', ')}`}>
           {captures.map((piece, index) => <Piece color={capturedColor} type={piece} key={index} />)}
         </span>
       )}
-      {active && <span className={isYou ? 'chess-player-turn chess-player-turn--self' : 'chess-player-turn'}>{isYou ? 'Tu turno' : 'En turno'}</span>}
+      {active && <span className={isYou ? 'chess-player-turn chess-player-turn--self' : 'chess-player-turn'}>{isYou ? tr('Tu turno') : tr('En turno')}</span>}
     </div>
   )
 }
 
 function connectionText({ mode, state }: OnlineBoard) {
-  if (state.message) return state.message
+  if (state.status === 'waiting' && state.publicAlias) {
+    return `${tr('Sala pública')} · ${state.publicAlias} ${tr('· Esperando rival…')}`
+  }
+  if (state.message) return notice(state.message)
   switch (state.status) {
-    case 'connecting': return mode.role === 'host' ? 'Creando partida…' : 'Conectando con el anfitrión…'
-    case 'waiting': return 'Esperando al invitado. Comparte el enlace y mantén abierta esta pestaña.'
-    case 'ready': return state.pending ? 'Confirmando jugada…' : `Conectado · Juegas con ${colorNames[playerColorFor(mode, state)].toLowerCase()}`
-    case 'disconnected': return mode.role === 'host' ? 'El invitado se ha desconectado. Puede volver a entrar con el mismo enlace.' : 'Se perdió la conexión con el anfitrión.'
-    case 'error': return 'La conexión en red no está disponible.'
+    case 'connecting': return mode.role === 'host' ? tr('Creando partida…') : tr('Conectando con el anfitrión…')
+    case 'waiting': return tr('Esperando al invitado. Comparte el enlace y mantén abierta esta pestaña.')
+    case 'ready': return state.pending ? tr('Confirmando jugada…') : `${tr('Conectado · Juegas con')} ${tr(colorNames[playerColorFor(mode, state)]).toLowerCase()}`
+    case 'disconnected': return mode.role === 'host' ? tr('El invitado se ha desconectado. Puede volver a entrar con el mismo enlace.') : tr('Se perdió la conexión con el anfitrión.')
+    case 'error': return tr('La conexión en red no está disponible.')
   }
 }
 
@@ -301,36 +305,36 @@ function ShareLink({ room, hostColor, resumed }: { room: string; hostColor: Colo
   url.searchParams.set('partida', room)
   if (hostColor === 'b') url.searchParams.set('anfitrion', 'b')
   const link = url.href
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${resumed ? '¿Continuamos nuestra partida de ajedrez?' : '¿Jugamos una partida de ajedrez?'} ${link}`)}`
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${resumed ? tr('¿Continuamos nuestra partida de ajedrez?') : tr('¿Jugamos una partida de ajedrez?')} ${link}`)}`
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
-      setFeedback('Enlace copiado.')
+      setFeedback(tr('Enlace copiado.'))
     } catch {
       inputRef.current?.focus()
       inputRef.current?.select()
-      setFeedback('Copia el enlace seleccionado para compartirlo.')
+      setFeedback(tr('Copia el enlace seleccionado para compartirlo.'))
     }
   }
 
   return (
     <>
-      <Dialog.Title>Compartir partida</Dialog.Title>
+      <Dialog.Title>{tr('Compartir partida')}</Dialog.Title>
       <Dialog.Description>
-        {resumed ? 'Envía este nuevo enlace para continuar desde la posición guardada.' : 'Envía el enlace a tu rival.'}
-        {!room.startsWith('r_') && ' Mantén el juego abierto mientras tu rival se conecta.'}
+        {resumed ? tr('Envía este nuevo enlace para continuar desde la posición guardada.') : tr('Envía el enlace a tu rival.')}
+        {!room.startsWith('r_') && ' ' + tr('Mantén el juego abierto mientras tu rival se conecta.')}
       </Dialog.Description>
-      <a className="chess-control chess-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Mandar enlace por WhatsApp</a>
+      <a className="chess-control chess-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> {tr('Mandar enlace por WhatsApp')}</a>
       <figure className="chess-share-qr">
-        <QRCodeCanvas value={link} size={192} marginSize={4} level="M" role="img" aria-label="Código QR de la partida" />
-        <figcaption>Escanea el código con la cámara de otro móvil.</figcaption>
+        <QRCodeCanvas value={link} size={192} marginSize={4} level="M" role="img" aria-label={tr('Código QR de la partida')} />
+        <figcaption>{tr('Escanea el código con la cámara de otro móvil.')}</figcaption>
       </figure>
-      <input className="chess-invitation" aria-label="Enlace de invitación" ref={inputRef} value={link} readOnly onFocus={(event) => event.currentTarget.select()} />
+      <input className="chess-invitation" aria-label={tr('Enlace de invitación')} ref={inputRef} value={link} readOnly onFocus={(event) => event.currentTarget.select()} />
       {feedback && <p role="status">{feedback}</p>}
       <div className="chess-dialog-actions">
-        <Dialog.Close className="chess-control">Cerrar</Dialog.Close>
-        <button type="button" className="chess-control chess-control--primary" onClick={copy}><Link2 size={17} aria-hidden="true" /> Copiar enlace</button>
+        <Dialog.Close className="chess-control">{tr('Cerrar')}</Dialog.Close>
+        <button type="button" className="chess-control chess-control--primary" onClick={copy}><Link2 size={17} aria-hidden="true" /> {tr('Copiar enlace')}</button>
       </div>
     </>
   )
@@ -341,36 +345,36 @@ function SavedGamesContent({ games, resume, remove }: { games: SavedGame[]; resu
   const [error, setError] = useState('')
   return (
     <>
-      <Dialog.Title>Partidas guardadas</Dialog.Title>
-      <Dialog.Description>Guardadas en este dispositivo. Elige la partida que quieres continuar.</Dialog.Description>
-      {games.length === 0 && <p>No tienes partidas guardadas.</p>}
+      <Dialog.Title>{tr('Partidas guardadas')}</Dialog.Title>
+      <Dialog.Description>{tr('Guardadas en este dispositivo. Elige la partida que quieres continuar.')}</Dialog.Description>
+      {games.length === 0 && <p>{tr('No tienes partidas guardadas.')}</p>}
       <div className="chess-saved-list">
         {games.map((game) => (
           <section className="chess-saved-game" key={game.id}>
-            <strong>{new Date(game.savedAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</strong>
-            <p>Tú: {colorNames[game.color]} · {game.moves.length} movimientos · Turno de {colorNames[game.moves.length % 2 ? 'b' : 'w'].toLowerCase()}</p>
+            <strong>{new Date(game.savedAt).toLocaleString(language() === 'en' ? 'en-GB' : 'es-ES', { dateStyle: 'short', timeStyle: 'short' })}</strong>
+            <p>{tr('Tú:')} {tr(colorNames[game.color])} · {game.moves.length} {tr(game.moves.length === 1 ? 'movimiento' : 'movimientos')} · {tr('Turno de')} {tr(colorNames[game.moves.length % 2 ? 'b' : 'w']).toLowerCase()}</p>
             {deleting === game.id ? (
               <>
-                <p>¿Eliminar esta partida guardada?</p>
+                <p>{tr('¿Eliminar esta partida guardada?')}</p>
                 <div className="chess-saved-actions">
-                  <button type="button" className="chess-control" onClick={() => setDeleting(null)}>Cancelar</button>
+                  <button type="button" className="chess-control" onClick={() => setDeleting(null)}>{tr('Cancelar')}</button>
                   <button type="button" className="chess-control" onClick={() => {
                     if (remove(game.id)) { setDeleting(null); setError('') }
-                    else setError('No se pudo eliminar la partida.')
-                  }}>Eliminar partida</button>
+                    else setError(tr('No se pudo eliminar la partida.'))
+                  }}>{tr('Eliminar partida')}</button>
                 </div>
               </>
             ) : (
               <div className="chess-saved-actions">
-                <button type="button" className="chess-control chess-control--primary" onClick={() => resume(game)}><Play size={16} aria-hidden="true" /> Continuar</button>
-                <button type="button" className="chess-control" onClick={() => { setDeleting(game.id); setError('') }}>Eliminar</button>
+                <button type="button" className="chess-control chess-control--primary" onClick={() => resume(game)}><Play size={16} aria-hidden="true" /> {tr('Continuar')}</button>
+                <button type="button" className="chess-control" onClick={() => { setDeleting(game.id); setError('') }}>{tr('Eliminar')}</button>
               </div>
             )}
           </section>
         ))}
       </div>
       {error && <p role="alert">{error}</p>}
-      <Dialog.Close className="chess-control">Cerrar</Dialog.Close>
+      <Dialog.Close className="chess-control">{tr('Cerrar')}</Dialog.Close>
     </>
   )
 }
@@ -456,7 +460,18 @@ function useRelayWarmup(inLobby: boolean) {
   return status
 }
 
+function LanguagePicker() {
+  return <div className="chess-language" role="group" aria-label={tr('Idioma')}>
+    <Globe size={15} aria-hidden="true" />
+    {(['es', 'en'] as const).map(code =>
+      <button key={code} type="button" lang={code} aria-pressed={language() === code}
+        onClick={() => setLanguage(code)}>{code === 'es' ? 'Español' : 'English'}</button>)}
+  </div>
+}
+
 export default function ChessGame() {
+  // Re-render the existing component tree without restarting the network session.
+  useSyncExternalStore(subscribeLanguage, language)
   useEffect(prepareChatSound, [])
   const [shareOnCreate, setShareOnCreate] = useState(false)
   const [savedGames, setSavedGames] = useState(readSavedGames)
@@ -531,7 +546,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
   const flatReady = boardDisplay === '2d'
   const handleThreeReady = useCallback((ready: boolean) => { setBoardDisplay(ready ? '3d' : '2d') }, [])
   const flipped = playerColor === 'b'
-  const [saveFeedback, setSaveFeedback] = useState<{ key: string; ok: boolean; text: string } | null>(null)
+  const [saveFeedback, setSaveFeedback] = useState<{ key: string; ok: boolean } | null>(null)
   const [motionEnabled] = useState(savedMotionPreference)
   const [introFinishedRound, setIntroFinishedRound] = useState<number | null>(null)
   const [tracedMove, setTracedMove] = useState<string | null>(null)
@@ -573,6 +588,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
   const lastMoveKey = `${round}:${moves.length}:${lastMove?.lan ?? ''}`
   const saveable = Boolean(online && moves.length && !over && !online.state.pending)
   const savedMessage = saveFeedback?.key === lastMoveKey ? saveFeedback : null
+  const saveNotice = savedMessage?.ok ? tr('Partida guardada en este dispositivo.') : tr('No se pudo guardar la partida. Comprueba el almacenamiento del navegador.')
   const replayDisabled = Boolean(motion || online?.state.pending)
   const myTurn = connected && !over && !online.state.pending && playerColor === turn
   const canPlay = myTurn && !motion && !threeLoading && introRound === null
@@ -585,7 +601,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
   const checkedSquare = inCheck ? board.flat().find(piece => piece?.type === 'k' && piece.color === turn)?.square ?? null : null
   const opponent = turn === 'w' ? 'b' : 'w'
   const statusColor = game.isCheckmate() ? opponent : turn
-  const status: GameStatus = online ? gameStatus(game, moves.length > 0, playerColor) : { title: 'Elige cómo jugar', detail: 'Comparte un enlace privado con un amigo o busca rival en la sala pública.', tone: 'normal' }
+  const status: GameStatus = online ? gameStatus(game, moves.length > 0, playerColor) : { title: tr('Elige cómo jugar'), detail: tr('Comparte un enlace privado con un amigo o busca rival en la sala pública.'), tone: 'normal' }
   const statusClass = `chess-feedback--${status.tone}${myTurn && status.tone === 'normal' ? ' chess-feedback--my-turn' : ''}`
   const moveDescription = lastMove ? describeMove(lastMove, playerColor) : null
   const showFeedback = Boolean(online && (connected || lastMove))
@@ -605,7 +621,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
         <path className="chess-clock-hand" d="M16 18V8" />
         <circle cx="16" cy="16" r="1" fill="currentColor" />
       </svg>
-      <span>Conectando con el servidor…<small>Espera un momento para crear la partida.</small></span>
+      <span>{tr('Conectando con el servidor…')}<small>{tr('Espera un momento para crear la partida.')}</small></span>
     </>
   )
   const dialogOpen = dialog !== null && (dialog.type !== 'share' || (roomReady && online?.state.status !== 'error'))
@@ -613,11 +629,11 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
   const rivalReady = Boolean(online?.state.rematch[playerColor === 'w' ? 'b' : 'w'])
   const resultOpen = Boolean(online && over && !dialogOpen && !motion &&
     (dismissedResult?.round !== round || (rivalReady && !dismissedResult.rivalReady)))
-  const rematchPrompt = !connected ? 'Tu rival no está conectado.' :
-    !online?.state.rematchSupported ? 'Para repetir, ambos necesitáis la última versión del juego.' :
-    myReady ? 'Esperando a que tu rival acepte…' :
-    rivalReady ? 'Tu rival quiere repetir. ¿Aceptas la revancha?' :
-    '¿Quieres repetir la partida o cerrarla?'
+  const rematchPrompt = !connected ? tr('Tu rival no está conectado.') :
+    !online?.state.rematchSupported ? tr('Para repetir, ambos necesitáis la última versión del juego.') :
+    myReady ? tr('Esperando a que tu rival acepte…') :
+    rivalReady ? tr('Tu rival quiere repetir. ¿Aceptas la revancha?') :
+    tr('¿Quieres repetir la partida o cerrarla?')
 
   function showLastMove() {
     if (!lastMove || replayDisabled) return
@@ -684,7 +700,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
   function saveSnapshot(exit = false) {
     if (!online || !saveable) return
     const ok = online.save()
-    setSaveFeedback({ key: lastMoveKey, ok, text: ok ? 'Partida guardada en este dispositivo.' : 'No se pudo guardar la partida. Comprueba el almacenamiento del navegador.' })
+    setSaveFeedback({ key: lastMoveKey, ok })
     if (ok && exit) online.leave()
   }
 
@@ -697,11 +713,12 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
     <div className={online ? 'chess-page chess-page--network' : 'chess-page'}>
       <main className="chess-main">
         <div className={showShare ? 'chess-heading' : 'chess-heading chess-heading--guest'}>
-          <h1>Ajedrez</h1>
-          <p>Partida en red</p>
+          <LanguagePicker />
+          <h1>{tr('Ajedrez')}</h1>
+          <p>{tr('Partida en red')}</p>
           {!online && <InstallGame />}
           {!online && <p className="chess-mobile-invite-note">{status.detail}</p>}
-          {warmup === 'failed' && <div role="alert" className="chess-warmup-error">Sin conexión. Pulsa de nuevo para crear la partida.</div>}
+          {warmup === 'failed' && <div role="alert" className="chess-warmup-error">{tr('Sin conexión. Pulsa de nuevo para crear la partida.')}</div>}
           {linkProgress ? (
             <div className="chess-link-progress chess-mobile-share" role="status">{linkProgress}</div>
           ) : showShare && (!online || roomReady) && (
@@ -710,19 +727,19 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
                 if (!online) createRoom?.(true)
                 else showDialog('share', event.currentTarget)
               }}>
-              <Link2 size={17} aria-hidden="true" /> {online ? 'Compartir partida' : 'Crear partida privada'}
+              <Link2 size={17} aria-hidden="true" /> {online ? tr('Compartir partida') : tr('Crear partida privada')}
             </button>
           )}
           {!online && start && <PublicLobby mobile start={start} />}
-          {!online && start && recent && <button className="chess-control chess-mobile-saved" onClick={() => start(recent)}>Reanudar partida</button>}
+          {!online && start && recent && <button className="chess-control chess-mobile-saved" onClick={() => start(recent)}>{tr('Reanudar partida')}</button>}
           {!online && savedGames.length > 0 && (
-            <button type="button" className="chess-control chess-mobile-saved" onClick={(event) => showDialog('saved', event.currentTarget)}><FolderOpen size={17} aria-hidden="true" /> Partidas guardadas</button>
+            <button type="button" className="chess-control chess-mobile-saved" onClick={(event) => showDialog('saved', event.currentTarget)}><FolderOpen size={17} aria-hidden="true" /> {tr('Partidas guardadas')}</button>
           )}
         </div>
 
         <div className={online ? 'chess-layout chess-layout--network' : 'chess-layout'}>
           {online && <MatchChat boardRef={boardRef} received={online.state.received} messages={online.state.chat} connected={connected} playerColor={playerColor} send={online.sendChat} />}
-          <section aria-label="Partida de ajedrez" className="chess-play">
+          <section aria-label={tr('Partida de ajedrez')} className="chess-play">
             <Player alias={online?.state.rivalAlias} color={topColor} active={connected && !over && !online.state.pending && turn === topColor} moves={history} isYou={topColor === playerColor} />
             <div className="chess-board-stage">
               <div className={myTurn ? 'chess-board-frame chess-board-frame--my-turn' : 'chess-board-frame'} data-motion={motion && flatReady ? String(moves.length % 2) : undefined}
@@ -735,7 +752,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
                 onAnimationEnd={(event) => {
                   if (motion && event.target === event.currentTarget && event.animationName.startsWith('chess-camera-')) finishMotion(motion.id)
                 }}>
-                <div className={`chess-board${threeReady ? ' chess-board--3d' : threeLoading ? ' chess-board--loading' : ''}`} role="grid" aria-label="Tablero de ajedrez" aria-busy={(threeLoading || introRound !== null) || undefined} data-intro={introRound !== null && threeReady ? true : undefined} ref={boardRef}
+                <div className={`chess-board${threeReady ? ' chess-board--3d' : threeLoading ? ' chess-board--loading' : ''}`} role="grid" aria-label={tr('Tablero de ajedrez')} aria-busy={(threeLoading || introRound !== null) || undefined} data-intro={introRound !== null && threeReady ? true : undefined} ref={boardRef}
                   data-preview={keepBoardPreview || undefined}
                   onBlur={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false)
@@ -752,7 +769,9 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
                           const last = lastPieces.some((moving) => moving.from === square || moving.to === square)
                           const checked = inCheck && piece?.type === 'k' && piece.color === turn
                           const tone = (rowIndex + columnIndex) % 2 === 0 ? 'light' : 'dark'
-                          const label = piece ? `${square}, ${pieceNames[piece.type]} de ${colorNames[piece.color].toLowerCase()}` : square
+                          const label = !piece ? square : language() === 'en'
+                            ? `${square}, ${tr(colorNames[piece.color])} ${tr(pieceNames[piece.type])}`
+                            : `${square}, ${tr(pieceNames[piece.type])} de ${tr(colorNames[piece.color]).toLowerCase()}`
 
                           return (
                             <div role="gridcell" key={square} className="chess-cell">
@@ -763,7 +782,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
                                 data-last={last || undefined}
                                 data-check={checked || undefined}
                                 data-in-flight={movingPieces.some((moving) => moving.to === square) || undefined}
-                                aria-label={destination ? `${label}, movimiento legal` : label}
+                                aria-label={destination ? `${label}, ${tr('movimiento legal')}` : label}
                                 aria-pressed={active}
                                 aria-disabled={!canPlay || undefined}
                                 tabIndex={!threeLoading && introRound === null && square === focusedSquare ? 0 : -1}
@@ -789,7 +808,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
                   {flatReady && motion && <MoveLayer key={motion.id} move={motion.move} pieces={movingPieces} flipped={flipped} />}
                   {threeLoading && online && <div className="chess-board-loading" role="status">
                     <span className="chess-board-loading-spinner" aria-hidden="true" />
-                    <span>Preparando tablero 3D…</span>
+                    <span>{tr('Preparando tablero 3D…')}</span>
                   </div>}
                   <Suspense fallback={null}>
                     <Board3D state={{
@@ -807,24 +826,24 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
               <div ref={feedbackRef} tabIndex={-1} className={`chess-board-feedback ${statusClass}`} role="status" aria-atomic="true">
                 <div className="chess-feedback-heading">
                   <strong>{status.title}</strong>
-                  {lastMove && <button type="button" className="chess-control chess-replay" onClick={showLastMove} disabled={replayDisabled}><Play size={14} aria-hidden="true" /> Ver última jugada</button>}
+                  {lastMove && <button type="button" className="chess-control chess-replay" onClick={showLastMove} disabled={replayDisabled}><Play size={14} aria-hidden="true" /> {tr('Ver última jugada')}</button>}
                 </div>
                 {(status.tone !== 'normal' || !moveDescription) && <p>{status.detail}</p>}
                 {moveDescription && <p className="chess-last-move">{moveDescription}</p>}
-                {over && !motion && !resultOpen && <button type="button" className="chess-control chess-result-options" onClick={() => setDismissedResult(null)}>Repetir o cerrar partida</button>}
+                {over && !motion && !resultOpen && <button type="button" className="chess-control chess-result-options" onClick={() => setDismissedResult(null)}>{tr('Repetir o cerrar partida')}</button>}
               </div>
             )}
           </section>
 
-          <aside className={online ? `chess-panel chess-panel--online${showFeedback ? ' chess-panel--has-feedback' : ''}` : 'chess-panel chess-panel--lobby'} aria-label="Estado y controles de la partida">
+          <aside className={online ? `chess-panel chess-panel--online${showFeedback ? ' chess-panel--has-feedback' : ''}` : 'chess-panel chess-panel--lobby'} aria-label={tr('Estado y controles de la partida')}>
             <div ref={statusRef} tabIndex={-1} className={`chess-status ${statusClass}`} role="status" aria-atomic="true">
               <span className="chess-status-piece"><Piece color={statusColor} type="n" /></span>
               <div>
                 <h2>{status.title}</h2>
                 <p>{status.detail}</p>
                 {moveDescription && <p className="chess-last-move">{moveDescription}</p>}
-                {lastMove && <button type="button" className="chess-control chess-replay" onClick={showLastMove} disabled={replayDisabled}><Play size={14} aria-hidden="true" /> Ver última jugada</button>}
-                {over && !motion && !resultOpen && <button type="button" className="chess-control chess-result-options" onClick={() => setDismissedResult(null)}>Repetir o cerrar partida</button>}
+                {lastMove && <button type="button" className="chess-control chess-replay" onClick={showLastMove} disabled={replayDisabled}><Play size={14} aria-hidden="true" /> {tr('Ver última jugada')}</button>}
+                {over && !motion && !resultOpen && <button type="button" className="chess-control chess-result-options" onClick={() => setDismissedResult(null)}>{tr('Repetir o cerrar partida')}</button>}
               </div>
             </div>
 
@@ -835,26 +854,26 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
               {online ? (
                 <>
                   {showShare && online.state.room && (
-                    <button type="button" ref={desktopShareRef} className="chess-control chess-control--primary chess-desktop-share" onClick={(event) => showDialog('share', event.currentTarget)}><Link2 size={17} aria-hidden="true" /> Compartir partida</button>
+                    <button type="button" ref={desktopShareRef} className="chess-control chess-control--primary chess-desktop-share" onClick={(event) => showDialog('share', event.currentTarget)}><Link2 size={17} aria-hidden="true" /> {tr('Compartir partida')}</button>
                   )}
                   {(!online.state.terminal && online.state.status === 'error' || online.mode.role === 'guest' && online.state.status === 'disconnected') && (
-                    <button type="button" className="chess-control" onClick={online.retry}><RotateCcw size={17} aria-hidden="true" /> Reintentar conexión</button>
+                    <button type="button" className="chess-control" onClick={online.retry}><RotateCcw size={17} aria-hidden="true" /> {tr('Reintentar conexión')}</button>
                   )}
                   {moves.length > 0 && !over && (
-                    <button type="button" className="chess-control chess-save-button" disabled={!saveable} onClick={() => saveSnapshot()}><Save size={17} aria-hidden="true" /> Guardar partida</button>
+                    <button type="button" className="chess-control chess-save-button" disabled={!saveable} onClick={() => saveSnapshot()}><Save size={17} aria-hidden="true" /> {tr('Guardar partida')}</button>
                   )}
-                  {savedMessage && <p className={`chess-save-feedback${savedMessage.ok ? '' : ' chess-save-error'}`} role={savedMessage.ok ? 'status' : 'alert'}>{savedMessage.text}</p>}
-                  <button type="button" className="chess-control" onClick={(event) => showDialog('leave', event.currentTarget)}>{publicAlias && online.state.status === 'waiting' ? 'Cancelar espera' : 'Salir'}</button>
-                  <a className="chess-lobby-link" href={window.location.pathname} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden="true" /> Otra partida en otra pestaña</a>
+                  {savedMessage && <p className={`chess-save-feedback${savedMessage.ok ? '' : ' chess-save-error'}`} role={savedMessage.ok ? 'status' : 'alert'}>{saveNotice}</p>}
+                  <button type="button" className="chess-control" onClick={(event) => showDialog('leave', event.currentTarget)}>{publicAlias && online.state.status === 'waiting' ? tr('Cancelar espera') : tr('Salir')}</button>
+                  <a className="chess-lobby-link" href={window.location.pathname} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden="true" /> {tr('Otra partida en otra pestaña')}</a>
                 </>
               ) : (
                 <>
                   {!linkProgress && (
-                    <button type="button" className="chess-control chess-control--primary" onClick={() => createRoom?.(true)}><Users size={17} aria-hidden="true" /> Crear partida privada <ChevronRight className="chess-control-arrow" size={17} aria-hidden="true" /></button>
+                    <button type="button" className="chess-control chess-control--primary" onClick={() => createRoom?.(true)}><Users size={17} aria-hidden="true" /> {tr('Crear partida privada')} <ChevronRight className="chess-control-arrow" size={17} aria-hidden="true" /></button>
                   )}
                   {start && <PublicLobby start={start} />}
-                  {start && recent && <button className="chess-control" onClick={() => start(recent)}>Reanudar partida</button>}
-                  {savedGames.length > 0 && <button type="button" className="chess-control" onClick={(event) => showDialog('saved', event.currentTarget)}><FolderOpen size={17} aria-hidden="true" /> Partidas guardadas</button>}
+                  {start && recent && <button className="chess-control" onClick={() => start(recent)}>{tr('Reanudar partida')}</button>}
+                  {savedGames.length > 0 && <button type="button" className="chess-control" onClick={(event) => showDialog('saved', event.currentTarget)}><FolderOpen size={17} aria-hidden="true" /> {tr('Partidas guardadas')}</button>}
                 </>
               )}
             </div>
@@ -875,17 +894,17 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
           >
             {dialog?.type === 'promotion' ? (
               <>
-                <Dialog.Title>Coronar peón</Dialog.Title>
-                <Dialog.Description>Elige la pieza en la que se convierte tu peón.</Dialog.Description>
+                <Dialog.Title>{tr('Coronar peón')}</Dialog.Title>
+                <Dialog.Description>{tr('Elige la pieza en la que se convierte tu peón.')}</Dialog.Description>
                 <div className="chess-promotion-options">
                   {dialog.moves.map((move) => move.promotion && (
                     <button type="button" className="chess-control" onClick={() => play(move)} key={move.promotion}>
                       <Piece color={move.color} type={move.promotion} />
-                      {pieceNames[move.promotion]}
+                      {tr(pieceNames[move.promotion])}
                     </button>
                   ))}
                 </div>
-                <Dialog.Close className="chess-control">Cancelar</Dialog.Close>
+                <Dialog.Close className="chess-control">{tr('Cancelar')}</Dialog.Close>
               </>
             ) : dialog?.type === 'share' && online?.state.room ? (
               <ShareLink room={online.state.room} hostColor={online.state.hostColor} resumed={online.mode.role === 'host' && Boolean(online.mode.saved)} />
@@ -893,13 +912,13 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
               <SavedGamesContent games={savedGames} resume={resumeGame} remove={deleteGame} />
             ) : dialog?.type === 'leave' && online ? (
               <>
-                <Dialog.Title>Salir de la partida en red</Dialog.Title>
-                <Dialog.Description>{online.state.terminal ? 'Volverás a la pantalla de inicio.' : publicAlias && online.state.status === 'waiting' ? 'La partida desaparecerá de la sala pública.' : online.mode.role === 'host' ? 'Tu rival se desconectará y este enlace dejará de funcionar.' : 'Puedes volver con el mismo enlace desde este navegador mientras la sala siga activa.'}</Dialog.Description>
-                {saveable && <button type="button" className="chess-control chess-control--primary" onClick={() => saveSnapshot(true)}><Save size={17} aria-hidden="true" /> Guardar y salir</button>}
-                {savedMessage && !savedMessage.ok && <p className="chess-save-error" role="alert">{savedMessage.text}</p>}
+                <Dialog.Title>{tr('Salir de la partida en red')}</Dialog.Title>
+                <Dialog.Description>{online.state.terminal ? tr('Volverás a la pantalla de inicio.') : publicAlias && online.state.status === 'waiting' ? tr('La partida desaparecerá de la sala pública.') : online.mode.role === 'host' ? tr('Tu rival se desconectará y este enlace dejará de funcionar.') : tr('Puedes volver con el mismo enlace desde este navegador mientras la sala siga activa.')}</Dialog.Description>
+                {saveable && <button type="button" className="chess-control chess-control--primary" onClick={() => saveSnapshot(true)}><Save size={17} aria-hidden="true" /> {tr('Guardar y salir')}</button>}
+                {savedMessage && !savedMessage.ok && <p className="chess-save-error" role="alert">{saveNotice}</p>}
                 <div className="chess-dialog-actions">
-                  <Dialog.Close className="chess-control">Cancelar</Dialog.Close>
-                  <button type="button" className={`chess-control${saveable ? '' : ' chess-control--primary'}`} onClick={online.leave}>{saveable ? 'Salir sin guardar' : 'Salir de la partida'}</button>
+                  <Dialog.Close className="chess-control">{tr('Cancelar')}</Dialog.Close>
+                  <button type="button" className={`chess-control${saveable ? '' : ' chess-control--primary'}`} onClick={online.leave}>{saveable ? tr('Salir sin guardar') : tr('Salir de la partida')}</button>
                 </div>
               </>
             ) : null}
@@ -924,11 +943,11 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
               <button type="button" className="chess-control chess-control--primary"
                 disabled={!connected || !online?.state.rematchSupported || myReady}
                 onClick={() => online?.requestRematch()}>
-                {myReady ? 'Esperando…' : rivalReady ? 'Aceptar y repetir' : 'Repetir partida'}
+                {myReady ? tr('Esperando…') : rivalReady ? tr('Aceptar y repetir') : tr('Repetir partida')}
               </button>
-              <button type="button" className="chess-control" onClick={online?.leave}>Cerrar partida</button>
+              <button type="button" className="chess-control" onClick={online?.leave}>{tr('Cerrar partida')}</button>
             </div>
-            <Dialog.Close className="chess-control chess-result-view">Ver tablero</Dialog.Close>
+            <Dialog.Close className="chess-control chess-result-view">{tr('Ver tablero')}</Dialog.Close>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

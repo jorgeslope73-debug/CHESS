@@ -1,9 +1,10 @@
-import { language, notice, setLanguage, subscribeLanguage, tr } from './language'
+import LanguagePicker from './LanguagePicker'
+import { language, notice, subscribeLanguage, tr } from './language'
 import { useSyncExternalStore, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 import { Chess } from 'chess.js'
 import type { Color, Move, PieceSymbol, Square } from 'chess.js'
-import { Globe, Pencil, ChevronRight, ExternalLink, FolderOpen, Link2, MessageCircle, Play, RotateCcw, Save, Users } from 'lucide-react'
+import { Pencil, ChevronRight, ExternalLink, FolderOpen, Link2, MessageCircle, Play, RotateCcw, Save, Users } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { QRCodeCanvas } from 'qrcode.react'
 import type { OnlineMatch } from './onlineMatch'
@@ -460,15 +461,6 @@ function useRelayWarmup(inLobby: boolean) {
   return status
 }
 
-function LanguagePicker() {
-  return <div className="chess-language" role="group" aria-label={tr('Idioma')}>
-    <Globe size={15} aria-hidden="true" />
-    {(['es', 'en'] as const).map(code =>
-      <button key={code} type="button" lang={code} aria-pressed={language() === code}
-        onClick={() => setLanguage(code)}>{code === 'es' ? 'Español' : 'English'}</button>)}
-  </div>
-}
-
 export default function ChessGame() {
   // Re-render the existing component tree without restarting the network session.
   useSyncExternalStore(subscribeLanguage, language)
@@ -611,6 +603,8 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
   const publicAlias = online?.state.publicAlias || (online?.mode.role === 'host' && online.mode.publicAlias)
   const showShare = !online || (online.mode.role === 'host' && !online.state.terminal && !publicAlias)
   const roomReady = Boolean(online?.state.room)
+  // The room ID stays set on reconnection, so the picker never returns mid-game.
+  const joining = online?.mode.role === 'guest' && !roomReady && online.state.status === 'connecting'
   const creatingLink = online?.mode.role === 'host' && !online.mode.resumeRoom &&
     online.state.status === 'connecting' && !roomReady
   const linkProgress = (creatingLink || warmup === 'waiting') && (
@@ -713,7 +707,7 @@ function Board({ online, start, recent, warmup, createRoom, shareOnCreate = fals
     <div className={online ? 'chess-page chess-page--network' : 'chess-page'}>
       <main className="chess-main">
         <div className={showShare ? 'chess-heading' : 'chess-heading chess-heading--guest'}>
-          <LanguagePicker />
+          {(!online || joining) && <LanguagePicker />}
           <h1>{tr('Ajedrez')}</h1>
           <p>{tr('Partida en red')}</p>
           {!online && <InstallGame />}

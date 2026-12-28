@@ -1,4 +1,4 @@
-import { tr } from './chess/language'
+import { subscribeLanguage, tr } from './chess/language'
 // A short filtered air sweep and a low, decaying impact. No audio download.
 function sweep(audio: AudioContext, t: number) {
   const buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
@@ -84,7 +84,9 @@ export function opening(start: () => void) {
   const burstEnd = 2.48
   const hint = document.createElement('button')
   hint.type = 'button'
-  hint.textContent = tr('Activar sonido')
+  const updateHint = () => { hint.textContent = tr('Activar sonido') }
+  updateHint()
+  const unsubscribe = subscribeLanguage(updateHint)
   hint.style.cssText = 'position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10000;padding:10px 18px;border:1px solid #ffb75880;border-radius:24px;background:#100d19;color:#ffe1b6;font:14px system-ui'
   hint.hidden = true
   document.body.append(hint)
@@ -134,6 +136,7 @@ export function opening(start: () => void) {
     done = true
     window.clearTimeout(backup)
     for (const event of gestures) window.removeEventListener(event, unlock)
+    unsubscribe()
     hint.remove()
     if (audio) audio.onstatechange = null
     canvas.remove()

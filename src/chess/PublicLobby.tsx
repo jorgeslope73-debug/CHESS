@@ -1,3 +1,4 @@
+import LanguagePicker from './LanguagePicker'
 import { tr } from './language'
 import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -50,6 +51,7 @@ function DirectoryPanel({ start }: { start: Start }) {
       <Dialog.Title>{tr('Sala pública')}</Dialog.Title>
       <Dialog.Close className="chess-control" aria-label={tr('Cerrar sala')}><X size={18}/></Dialog.Close>
     </div>
+    <LanguagePicker />
     <Dialog.Description role="status">{list ? `${list.connected} ${tr('en línea')} · ${list.rooms.filter(r => r.room).length} ${tr('disponibles')}` :
       offline ? tr('Reconectando con la sala…') : tr('Conectando con la sala…')}</Dialog.Description>
     <div className="public-list">

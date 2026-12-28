@@ -952,3 +952,14 @@ button { font: inherit; }
 @media (max-width: 740px) {
   .chess-heading .chess-language { position: static; width: fit-content; margin: 0 auto 10px; }
 }
+
+.chess-invite-language {
+  position: fixed;
+  z-index: 10001;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  --chess-muted: #b7aecb;
+}
+.chess-invite-language .chess-language,
+.public-dialog .chess-language { position: static; width: fit-content; }

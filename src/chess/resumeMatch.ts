@@ -16,23 +16,27 @@ function snapshot(room: string, role: MatchMode['role']) {
   } catch { /* Storage is optional. */ }
 }
 
-export function resumeMode(lastPlayed = false): MatchMode | null {
-  try {
-    const url = new URL(window.location.href)
-    let room = url.searchParams.get('reanudar')
-    let role: MatchMode['role'] = 'host'
-    if (!room && (lastPlayed || window.matchMedia('(display-mode: standalone)').matches ||
-        (navigator as Navigator & { standalone?: boolean }).standalone)) {
-      const current = localStorage.getItem(last)
-      role = current?.startsWith('guest:') ? 'guest' : 'host'
-      room = current?.split(':')[1] ?? null
-    }
-    if (!room || !validRoom.test(room)) return null
-    const saved = snapshot(room, role)
-    if (saved?.role === 'host') return { role: 'host', resumeRoom: room }
-    if (saved?.role === 'guest') return { role: 'guest', room }
-  } catch { /* Start in the lobby. */ }
-  return null
+function installedApp() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+}
+
+// Only an explicit browser reload can restore a host automatically.
+// Invitations are handled separately by ChessGame, before this check.
+export function resumeMode(): MatchMode | null {
+  if (installedApp()) return null
+  const room = new URL(window.location.href).searchParams.get('reanudar')
+  if (!room || !validRoom.test(room) || !snapshot(room, 'host')) return null
+  return { role: 'host', resumeRoom: room }
+}
+
+function clearRoomUrl() {
+  const url = new URL(window.location.href)
+  if (!['partida', 'reanudar', 'anfitrion'].some(key => url.searchParams.has(key))) return
+  url.searchParams.delete('partida')
+  url.searchParams.delete('reanudar')
+  url.searchParams.delete('anfitrion')
+  window.history.replaceState(window.history.state, '', url)
 }
 
 export function playerKey(mode: MatchMode) {
@@ -52,11 +56,7 @@ export function remember(mode: MatchMode, key: string, state: MatchState, finish
   if (!room) return
   if (finished) {
     forget(room, mode.role)
-    const url = new URL(window.location.href)
-    url.searchParams.delete('partida')
-    url.searchParams.delete('reanudar')
-    url.searchParams.delete('anfitrion')
-    window.history.replaceState(window.history.state, '', url)
+    clearRoomUrl()
     return
   }
   try {
@@ -66,7 +66,11 @@ export function remember(mode: MatchMode, key: string, state: MatchState, finish
       // Older tabs delete sessions with a null expiry on storage events.
       updated: Date.now(), expires: Number.MAX_SAFE_INTEGER,
     }))
-    localStorage.setItem(last, id)
+    // Avoid relaunching into a stale room URL when iOS restores the app.
+    if (installedApp()) {
+      clearRoomUrl()
+      return
+    }
     if (mode.role === 'guest') {
       const url = new URL(window.location.href)
       if (url.searchParams.get('partida') !== room) {

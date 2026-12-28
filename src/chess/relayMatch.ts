@@ -37,6 +37,8 @@ export class OnlineMatch {
   private lastReply = 0
   private attempts = 0
   private closed = false
+  private onClosed?: () => void
+  private closeTimer?: number
 
   constructor(mode: MatchMode, update: (state: MatchState) => void) {
     this.mode = mode
@@ -73,6 +75,8 @@ export class OnlineMatch {
   }
 
   private disconnect() {
+    window.clearTimeout(this.closeTimer)
+    this.onClosed = undefined
     window.clearTimeout(this.timer)
     window.clearTimeout(this.retry)
     window.clearInterval(this.heartbeat)
@@ -164,6 +168,13 @@ export class OnlineMatch {
       if (data === 'pong') return
       const packet: unknown = JSON.parse(data)
       if (!record(packet)) return
+      if (packet.event === 'closed' && this.onClosed && this.state.room) {
+        const done = this.onClosed
+        forget(this.state.room, this.mode.role)
+        this.close()
+        done()
+        return
+      }
       if (packet.event === 'expired') return this.expired()
       if (packet.event === 'missing') return this.reconnect()
       if (packet.event === 'occupied') return this.fail('La partida ya tiene dos jugadores.')
@@ -237,7 +248,7 @@ export class OnlineMatch {
       myAlias: this.mode.role === 'host' ? hostAlias : guestAlias,
       rivalAlias: this.mode.role === 'host' ? guestAlias : hostAlias,
       pending, rematchSupported, rematch: votes, message })
-    remember(this.mode, this.key, this.state)
+    remember(this.mode, this.key, this.state, position.isGameOver())
   }
 
   setAlias(alias: string) {
@@ -268,11 +279,14 @@ export class OnlineMatch {
     this.send({ type: 'move', round: this.state.round, revision: this.state.moves.length, from, to, promotion })
   }
 
-  leaveRoom() {
-    if (this.mode.role === 'host' && this.registered) this.send({ type: 'leave' })
-    const room = this.state.room ?? (this.mode.role === 'guest' ? this.mode.room : this.mode.resumeRoom)
-    if (room && !this.terminal) forget(room, this.mode.role)
-    this.close()
+  leaveRoom(done: () => void) {
+    if (!this.managed || !this.state.room || this.socket?.readyState !== WebSocket.OPEN ||
+        !['ready', 'waiting'].includes(this.state.status)) return done()
+    if (this.onClosed) return
+    // Keep the local access key until the server confirms the deletion.
+    this.onClosed = done
+    this.send({ type: 'leave' })
+    this.closeTimer = window.setTimeout(() => this.reconnect(), 6000)
   }
 
   close() {

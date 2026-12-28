@@ -1,5 +1,10 @@
 // Spanish UI strings are the keys. Never translate player input or wire data.
 const english = {
+  "Elige una partida para continuar con tu rival.": "Choose a game to continue with your opponent.",
+  "Volver al inicio": "Back to home",
+  "Cerrar partida para ambos": "End game for both players",
+  "Si cancelas la espera, la invitación dejará de funcionar.": "If you cancel, the invitation will stop working.",
+  "Puedes continuar más tarde desde este navegador. Cerrar la partida la termina para ambos.": "You can resume later in this browser. Ending the game closes it for both players.",
   "peón": "pawn",
   "Blancas": "White",
   "Negras": "Black",

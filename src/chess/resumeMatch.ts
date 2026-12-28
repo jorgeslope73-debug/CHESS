@@ -55,7 +55,8 @@ export function remember(mode: MatchMode, key: string, state: MatchState, finish
     const id = mode.role + ':' + room
     localStorage.setItem(prefix + id, JSON.stringify({
       role: mode.role, key, moves: state.moves, color: playerColorFor(mode, state), rival: state.rivalAlias,
-      updated: Date.now(), finished, expires: finished ? Date.now() + lifetime : null,
+      // Older tabs delete sessions with a null expiry on storage events.
+      updated: Date.now(), finished, expires: finished ? Date.now() + lifetime : Number.MAX_SAFE_INTEGER,
     }))
     if (!finished) localStorage.setItem(last, id)
     else if (localStorage.getItem(last) === id) localStorage.removeItem(last)

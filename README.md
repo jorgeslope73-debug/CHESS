@@ -10,7 +10,7 @@ Con Node.js 22.12 o posterior, ejecuta `npm install` y `npm run dev`. Para proba
 
 ## Publicación
 
-Ejecuta `npm run pages` para regenerar el sitio estático de la raíz desde `src/` y `public/`. GitHub Pages sirve la raíz de la rama `main`.
+Ejecuta `npm run pages` para regenerar el sitio estático de la raíz desde `src/` y `public/`. Guarda el código y los archivos generados en `main`. Para publicar en GitHub Pages, actualiza la rama `gh-pages` al commit probado de `main` mediante avance rápido.
 
 ## Servidor
 
